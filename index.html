@@ -229,6 +229,16 @@ main>.weeknav .btn.ghost{background:rgba(255,255,255,.15);color:#fff}
 .wnum span{font-size:11px;line-height:1.1;color:var(--muted)}.wnum b{font:600 20px/1 var(--display)}
 .wnum.bad b{color:var(--bad)}.wnum.warn b{color:var(--warn)}
 .wcom{margin:0;padding:8px 10px;border-radius:8px;background:var(--bad-soft);color:var(--fg);font-size:15px}
+.etab{width:100%;border-collapse:separate;border-spacing:0 4px;font-variant-numeric:tabular-nums;table-layout:fixed}
+.etab th{font:600 11px/1.2 system-ui,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);text-align:left;padding:2px 6px}
+.etab th:nth-child(1){width:auto}.etab th:nth-child(2){width:22%}.etab th:nth-child(3),.etab th:nth-child(4){width:11%}.etab th:nth-child(5){width:19%}
+.etab td{background:var(--surface-2);padding:9px 6px;font-size:15px;vertical-align:middle;overflow-wrap:anywhere}
+.etab td:first-child{border-radius:8px 0 0 8px;border-left:5px solid var(--line)}.etab td:last-child{border-radius:0 8px 8px 0}
+.etab tr.op td:first-child{border-left-color:var(--bad)}.etab tr.so td:first-child{border-left-color:var(--ok)}
+.etab .ej{font-weight:600}.etab .pi{font-size:13px;color:var(--muted)}
+.etab .c{text-align:center}.etab .r{text-align:right;white-space:nowrap}.etab .num{font:600 16px/1 var(--display)}
+.etab tfoot td{background:transparent;font-weight:700;border-top:2px solid var(--line);padding-top:8px}.etab tfoot td:first-child{border-left:0;border-radius:0}.etab tfoot td:last-child{border-radius:0}
+.lg{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:middle}.lg.op{background:var(--bad)}.lg.so{background:var(--ok)}
 .erow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--surface-2);border-radius:10px;padding:8px 10px}
 .erow .en{min-width:0;font-weight:500}
 .erow .em{font:600 18px/1 var(--display)}
@@ -817,6 +827,13 @@ function viewEntrenos(){
   return head+(E.mode==="vivo"?viewVivo():viewPlan());
 }
 function entActions(){const E=S.ent;return `<div class="row"><button type="button" class="btn ghost" id="eAdd">Añadir ejercicio</button><button type="button" class="btn" id="eSave"${E.saving?" disabled":""}>Guardar en la hoja</button><button type="button" class="btn ghost" id="eDrop">Descartar</button></div>`}
+/* Tabla de lo guardado: una columna para cada dato (ejercicio, pistas, HC, FC, minutos) y fila de totales. Borde rojo = oposición, verde = sin oposición. */
+function entTable(list){const hc=list.reduce((a,r)=>a+cnt(r.medias),0),fc=list.reduce((a,r)=>a+cnt(r.enteras),0),t=list.reduce((a,r)=>a+(r.min||0),0);
+  const n=v=>v?v:"–";
+  return `<table class="etab"><thead><tr><th>Ejercicio</th><th>Pistas</th><th class="c">HC</th><th class="c">FC</th><th class="r">Min</th></tr></thead><tbody>
+    ${list.map(r=>`<tr class="${isOpo(r.ej)?"op":"so"}"><td class="ej">${esc(r.ej)}</td><td class="pi">${esc(r.pistas||"–")}</td><td class="c num">${n(cnt(r.medias))}</td><td class="c num">${n(cnt(r.enteras))}</td><td class="r num">${r.min==null?"–":fmtMin(r.min)}</td></tr>`).join("")}
+    </tbody><tfoot><tr><td>Total</td><td></td><td class="c num">${hc}</td><td class="c num">${fc}</td><td class="r num">${fmt(t,0)}</td></tr></tfoot></table>
+    <div class="note"><span class="lg op"></span> con oposición · <span class="lg so"></span> sin oposición · minutos como min:seg</div>`}
 function viewPlan(){
   const E=S.ent;const iso=E.date;const list=entFor(E.date,E.ses);const tt=entTotals(list);
   const saved=list.length?`<div class="panel"><div class="row" style="justify-content:space-between"><span class="label">Guardado en la hoja</span>${E.draft?"":`<button type="button" class="btn ghost" id="eEdit" style="padding:6px 12px;font-size:15px">Editar</button>`}</div>
@@ -825,7 +842,7 @@ function viewPlan(){
       const ts=minOf(S.tiempo.byDM[isoToDM(iso)],E.ses);
       return `<div class="kpis" style="grid-template-columns:repeat(4,minmax(0,1fr))"><div class="kpi"><span class="label">Tiempo sesión</span><b>${ts==null?"–":fmt(ts,0)}</b><span class="note">${ts==null?"sin apuntar":"min"}</span></div>
       <div class="kpi"><span class="label">HC</span><b>${hc}</b><span class="note">medias (+)</span></div><div class="kpi"><span class="label">FC</span><b>${fc}</b><span class="note">enteras (l)</span></div><div class="kpi"><span class="label">Pistas</span><b>${hc+fc}</b><span class="note">total</span></div></div>`})()}
-    <div class="list">${list.map(r=>`<div class="erow"><span class="pill ${isOpo(r.ej)?"bad":"ok"}">${isOpo(r.ej)?"Opos.":"Sin op."}</span><span class="en">${esc(r.ej)}${r.pistas?` <span class="note">· ${esc(r.pistas)}</span>`:""}${tallyTxt(r)?` <span class="note">· ${esc(tallyTxt(r))}</span>`:""}</span><span class="em num">${r.min==null?"–":fmtMin(r.min)+"′"}</span></div>`).join("")}</div></div>`
+    ${entTable(list)}</div>`
     :`<div class="empty">No hay ejercicios guardados para esta sesión.</div>`;
   const d=E.draft;
   const draft=d?`<div class="panel"><div class="row" style="justify-content:space-between"><span class="label">Revisa antes de guardar</span><span class="note">${d.length} ejercicios</span></div>
