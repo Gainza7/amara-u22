@@ -854,18 +854,28 @@ function wellLevel(k,v){if(v==null)return "";const q=WELL_Q.find(x=>x[0]===k);if
   if(q[2]==="alto")return v>=8?"bad":v>=6?"warn":"ok";return v<=2?"bad":v<=3?"warn":"ok"}
 /* A vigilar: un comentario o cualquier pregunta en rojo. */
 function wellAlert(r){return !!r.com||WELL_Q.some(q=>wellLevel(q[0],r[q[0]])==="bad")}
+/* Semana a la que cuenta una respuesta: la del partido al que responde, aunque contesten tarde.
+   Si hay un partido en MINUTOS PARTIDO entre 3 días antes y el mismo día, cuenta en la semana del partido;
+   si no, una respuesta en lunes o martes cuenta en la semana anterior (los partidos son de viernes a domingo). */
+function wellWeek(iso){
+  const mp=(S.mp&&S.mp.rows)||[];let g=null;
+  mp.forEach(r=>{if(r.iso&&r.iso<=iso&&addDays(r.iso,3)>=iso&&(!g||r.iso>g))g=r.iso});
+  if(g)return mondayOf(g);
+  const dow=(new Date(iso+"T12:00:00").getDay()+6)%7;
+  return mondayOf(dow<=1?addDays(iso,-2):iso);
+}
 function viewWellness(){
   const W=S.well;
   if(!W.loaded)return `<div class="empty">Leyendo la pestaña WELLNESS…</div>`;
   if(!W.rows.length)return `<div class="empty">La pestaña WELLNESS todavía no tiene respuestas.</div>`;
-  const weeks=[...new Set(W.rows.map(r=>mondayOf(r.iso)))].sort();
+  const weeks=[...new Set(W.rows.map(r=>wellWeek(r.iso)))].sort();
   if(!W.week||!weeks.includes(W.week))W.week=weeks[weeks.length-1];
   const wi=weeks.indexOf(W.week);
-  const inWeek=W.rows.filter(r=>mondayOf(r.iso)===W.week&&(W.all||wellU22(r.name)));
+  const inWeek=W.rows.filter(r=>wellWeek(r.iso)===W.week&&(W.all||wellU22(r.name)));
   /* Si un jugador contesta dos veces la misma semana, vale la última. */
   const last={};inWeek.forEach(r=>{last[r.name]=r});
   const list=Object.values(last).sort((a,b)=>(wellAlert(b)-wellAlert(a))||a.name.localeCompare(b.name,"es"));
-  const prevOf=r=>W.rows.filter(x=>x.name===r.name&&mondayOf(x.iso)<W.week).pop();
+  const prevOf=r=>W.rows.filter(x=>x.name===r.name&&wellWeek(x.iso)<W.week).pop();
   const avg=k=>{const xs=list.map(r=>r[k]).filter(x=>x!=null);return xs.length?xs.reduce((a,b)=>a+b,0)/xs.length:null};
   const faltan=W.all?[]:S.players.filter(p=>!list.some(r=>wellU22(r.name)&&wellKey(r.name).startsWith(wellKey(p))));
   const nav=`<div class="panel"><div class="row" style="justify-content:space-between">
@@ -893,7 +903,7 @@ function viewWellness(){
     <div class="note">Con borde rojo, quien deja un comentario o tiene alguna pregunta en rojo. Los datos salen de la pestaña WELLNESS (el formulario de los jugadores); aquí solo se leen.</div>`;
 }
 function bindWellness(){
-  const W=S.well;const ws=()=>[...new Set(W.rows.map(r=>mondayOf(r.iso)))].sort();
+  const W=S.well;const ws=()=>[...new Set(W.rows.map(r=>wellWeek(r.iso)))].sort();
   const pv=document.getElementById("wlPrev");if(pv)pv.onclick=()=>{const w=ws(),i=w.indexOf(W.week);if(i>0){W.week=w[i-1];render()}};
   const nx=document.getElementById("wlNext");if(nx)nx.onclick=()=>{const w=ws(),i=w.indexOf(W.week);if(i<w.length-1){W.week=w[i+1];render()}};
   document.querySelectorAll("[data-wall]").forEach(b=>b.onclick=()=>{W.all=b.dataset.wall==="1";render()});
