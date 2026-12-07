@@ -205,6 +205,8 @@ main>.weeknav .btn.ghost{background:rgba(255,255,255,.15);color:#fff}
 .efloat .fit b{font:800 22px/1.1 var(--display);color:var(--brand);font-variant-numeric:tabular-nums}
 .efloat.off .fbody{display:none}
 .tseq{background:var(--surface-2);border-radius:12px;padding:6px 10px}
+.lcom{display:flex;flex-direction:column;gap:4px}.lcom textarea{min-height:44px;font-size:15px;padding:8px 10px}
+.etab .cm{display:block;font-weight:400;font-size:13px;color:var(--muted);margin-top:3px;white-space:pre-wrap}
 .tseq summary{cursor:pointer;font-size:13px;color:var(--muted);padding:4px 0}
 .tseq .runs{display:flex;flex-wrap:wrap;gap:6px 10px;font:700 18px/1.2 var(--display);letter-spacing:3px;padding:6px 0;overflow-wrap:anywhere}
 .tseq .r-m{color:var(--accent)}.tseq .r-e{color:var(--fg)}
@@ -763,7 +765,7 @@ async function saveDraft(){
   render();
 }
 
-/* ---------- Entrenos: ejercicios por sesión en 'ENTRENOS DATOS' (A fecha, B sesión, C ejercicio, D minutos, H pistas, I notas antiguas,
+/* ---------- Entrenos: ejercicios por sesión en 'ENTRENOS DATOS' (A fecha, B sesión, C ejercicio, D minutos, H pistas, I notas / comentario del ejercicio,
    J medias pistas jugadas "+", K pistas enteras corridas "l": el recuento que Iñigo hacía en papel).
    E:G son ARRAYFORMULA en la hoja (oposición, min oposición, semana): nunca se escriben desde aquí. */
 const ENT="'ENTRENOS DATOS'";
@@ -831,7 +833,7 @@ function entActions(){const E=S.ent;return `<div class="row"><button type="butto
 function entTable(list){const hc=list.reduce((a,r)=>a+cnt(r.medias),0),fc=list.reduce((a,r)=>a+cnt(r.enteras),0),t=list.reduce((a,r)=>a+(r.min||0),0);
   const n=v=>v?v:"–";
   return `<table class="etab"><thead><tr><th>Ejercicio</th><th>Pistas</th><th class="c">HC</th><th class="c">FC</th><th class="r">Min</th></tr></thead><tbody>
-    ${list.map(r=>`<tr class="${isOpo(r.ej)?"op":"so"}"><td class="ej">${esc(r.ej)}</td><td class="pi">${esc(r.pistas||"–")}</td><td class="c num">${n(cnt(r.medias))}</td><td class="c num">${n(cnt(r.enteras))}</td><td class="r num">${r.min==null?"–":fmtMin(r.min)}</td></tr>`).join("")}
+    ${list.map(r=>`<tr class="${isOpo(r.ej)?"op":"so"}"><td class="ej">${esc(r.ej)}${r.notas?`<span class="cm">${esc(r.notas)}</span>`:""}</td><td class="pi">${esc(r.pistas||"–")}</td><td class="c num">${n(cnt(r.medias))}</td><td class="c num">${n(cnt(r.enteras))}</td><td class="r num">${r.min==null?"–":fmtMin(r.min)}</td></tr>`).join("")}
     </tbody><tfoot><tr><td>Total</td><td></td><td class="c num">${hc}</td><td class="c num">${fc}</td><td class="r num">${fmt(t,0)}</td></tr></tfoot></table>
     <div class="note"><span class="lg op"></span> con oposición · <span class="lg so"></span> sin oposición · minutos como min:seg</div>`}
 function viewPlan(){
@@ -853,6 +855,7 @@ function viewPlan(){
       <label style="grid-column:span 3">Minutos<input type="text" inputmode="decimal" data-er="${i}" data-k="minutos" value="${esc(x.minutos??"")}" placeholder="12:30"></label>
       <label style="grid-column:span 3">Medias pistas (+)<input type="text" inputmode="numeric" data-er="${i}" data-k="medias" value="${cnt(x.medias)||""}" placeholder="0"></label>
       <label style="grid-column:span 3">Pistas enteras (l)<input type="text" inputmode="numeric" data-er="${i}" data-k="enteras" value="${cnt(x.enteras)||""}" placeholder="0"></label>
+      <label class="full">Comentario<input type="text" data-er="${i}" data-k="notas" value="${esc(x.notas||"")}"></label>
       <div class="full row" style="justify-content:space-between">${opoPill(x.ejercicio,i)}<span class="row" style="gap:8px">${moveBtns(i,d.length)}<button type="button" class="btn ghost" data-edel="${i}" style="padding:6px 10px;font-size:14px">Quitar</button></span></div>
     </div>`).join("")}</div>${entActions()}</div>`:"";
   const canRead=!!S.sample;
@@ -909,6 +912,7 @@ function viewVivo(){
       <button type="button" class="cbtn ${k==="enteras"?"full":"half"}" data-ecnt="${i}|${k}|1" aria-label="${lab}: ${n}. Toca para sumar una" title="${lab}">${courtSvg(k==="enteras")}<span class="cnum num">${n}</span></button>
       <button type="button" class="mvb" data-ecnt="${i}|${k}|-1" aria-label="Quitar una ${lab.toLowerCase()}"${n?"":" disabled"}>−1</button></div>`}).join("")}</div>
     ${x.seq?`<details class="tseq" data-seqd="${i}"${(E.seqOpen||{})[i]?" open":""}><summary>Ver secuencia (+ media pista, l pista entera)</summary>${seqHtml(x.seq)}</details>`:""}
+    <label class="lcom"><span class="note">Comentario</span><textarea rows="2" data-er="${i}" data-k="notas" data-ecom="1" placeholder="Cómo ha ido, cambios, quién no lo ha hecho…">${esc(x.notas||"")}</textarea></label>
     <div class="row" style="justify-content:space-between">${opoPill(x.ejercicio,i)}${moveBtns(i,d.length)}<span class="note">${x.minutos?"Apuntado: "+esc(x.minutos)+" min":""}${x.tAcc&&!x.tStart?` · <button type="button" class="linkbtn" data-trs="${i}">A cero</button>`:""}</span></div>
     ${E.askDel===i?`<div class="row lquit" style="justify-content:space-between"><span class="note">¿Quitar ${esc(x.ejercicio||"este ejercicio")}? ${x.row?"Se borrará de la hoja al guardar.":""}</span><span class="row" style="gap:8px"><button type="button" class="btn ghost" data-eqno="1" style="padding:6px 12px;font-size:14px">No</button><button type="button" class="btn" data-eqv="${i}" style="padding:6px 12px;font-size:14px;background:var(--bad);border-color:var(--bad)">Sí, quitar</button></span></div>`
       :`<div class="row" style="justify-content:flex-end"><button type="button" class="linkbtn" data-eqv="${i}">No se ha hecho · Quitar</button></div>`}
@@ -1009,6 +1013,8 @@ function bindEntrenos(){
   const eC=document.getElementById("eEndClr");if(eC)eC.onclick=()=>{setEntEnd("");render()};
   const eD=document.getElementById("eDurSave");if(eD)eD.onclick=()=>{const du=entDur();if(du!=null)saveTiempoEnt(du)};
   const ft=document.getElementById("eFloatTab");if(ft)ft.onclick=()=>{E.floatOff=!E.floatOff;render()};
+  /* Comentario por ejercicio (columna I, NOTAS): se guarda en el borrador del móvil mientras se escribe. */
+  document.querySelectorAll("[data-ecom]").forEach(t=>t.oninput=()=>{const x=E.draft&&E.draft[+t.dataset.er];if(x){x.notas=t.value;entPersist()}});
   document.querySelectorAll("[data-seqd]").forEach(d=>d.addEventListener("toggle",()=>{(E.seqOpen=E.seqOpen||{})[d.dataset.seqd]=d.open}));
   /* Quitar en vivo un ejercicio que al final no se hace: primer toque pregunta, segundo quita. Si ya estaba en la hoja, su fila se vacía al guardar. */
   document.querySelectorAll("[data-eqv]").forEach(b=>b.onclick=()=>{syncEnt();const i=+b.dataset.eqv;
